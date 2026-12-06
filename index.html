@@ -229,6 +229,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .fav[aria-pressed="true"]{color:var(--accent)}
 .fav[aria-pressed="true"] svg{fill:currentColor}
 .fav:hover{color:var(--accent)}
+.lshare{width:40px}
+.lshare svg{width:20px;height:20px}
+.lshare:hover{color:var(--text,currentColor)}
 .list .row:nth-child(even),.list .row:nth-child(even) .slide{background:var(--zebra)}
 .list .row .slide{padding-left:12px}
 .empty{color:var(--muted);padding:28px 0;max-width:52ch}
@@ -941,7 +944,7 @@ function vociMenu(){
   if(ui.gita)v.unshift(['Torna a '+S.regione,()=>{esciGita();ui.filtro='tutte';renderDock();vaiLista();disegnaMenu()}]);
   return v;
 }
-const VERSIONE=49;
+const VERSIONE=50;
 function disegnaMenu(){
   $('#gita-btn').setAttribute('aria-pressed',String(!!ui.gita));$('#menu').replaceChildren(...vociMenu().map(([t,fn],i)=>h('button',{type:'button',role:'menuitem',class:t==='Fonti'?'sep':null,text:t,onclick:()=>{setMenu(false);fn()}})).concat([h('p',{class:'ver',text:'ClickArt · versione '+VERSIONE})]))}
 disegnaMenu();
@@ -1243,6 +1246,8 @@ function renderItems(){
   box.replaceChildren(h('ul',{class:'list'},list.map(m=>{
     const fav=h('button',{class:'fav',type:'button','aria-label':'Preferita: '+m.titolo,'aria-pressed':String(S.preferiti.includes(m.id)),onclick:()=>{toggleFav(m);renderItems()}});
     fav.innerHTML=HEART;
+    const sh=h('button',{class:'fav lshare',type:'button','aria-label':'Condividi: '+m.titolo,onclick:e=>{e.stopPropagation();condividi(m)}});
+    sh.innerHTML=SHAREI;
     const del=h('button',{class:'del',type:'button',tabindex:'-1','aria-label':'Elimina '+m.titolo});
     del.innerHTML=TRASH;
     const slide=h('div',{class:'slide'},
@@ -1253,7 +1258,7 @@ function renderItems(){
       }},
         h('span',{class:'t',text:m.titolo}),
         h('span',{},h('span',{class:'tipo'+(m.tipo==='fotografia'?' foto':''),text:m.tipo==='fotografia'?'Fotografia':'Arte'}),isNew(m)?h('span',{class:'nuova',text:'Nuova'}):null)
-      ),fav);
+      ),sh,fav);
     const li=h('li',{class:'row'},del,slide);
     del.addEventListener('click',()=>rimuoviRiga(li,m));
     attachSwipe(li,slide);
@@ -1261,6 +1266,7 @@ function renderItems(){
   })));
 }
 /* swipe a destra su una mostra: appare il cestino */
+const SHAREI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg>';
 const TRASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>';
 let openRow=null,lastSwipe=0;
 function setRow(li,slide,open){
