@@ -668,7 +668,8 @@ async function avviaAuto(){
   }
 }
 let mergeAgg=0;
-function mergeMostre(list,aggiorna){
+function mergeMostre(list,aggiorna,senzaVisitate){
+  const vis=senzaVisitate?new Set(S.storico.map(v=>norm(v.titolo))):null;
   const seen=new Set(S.mostre.map(k2).concat(S.escluse));
   const esist=new Map(S.mostre.map(x=>[k2(x),x]));
   let n=0;mergeAgg=0;
@@ -676,6 +677,7 @@ function mergeMostre(list,aggiorna){
     const k=k2(m);
     if(aggiorna&&m.url&&esist.has(k)&&esist.get(k).url!==m.url){esist.get(k).url=m.url;mergeAgg++}
     if(seen.has(k))continue;
+    if(vis&&(vis.has(norm(m.titolo))||S.storico.some(v=>v.id===m.id)))continue;
     seen.add(k);S.mostre.push(m);n++;
   }
   if(S.mostre.length>MAX_MOSTRE){
@@ -944,7 +946,7 @@ function vociMenu(){
   if(ui.gita)v.unshift(['Torna a '+S.regione,()=>{esciGita();ui.filtro='tutte';renderDock();vaiLista();disegnaMenu()}]);
   return v;
 }
-const VERSIONE=50;
+const VERSIONE=51;
 function disegnaMenu(){
   $('#gita-btn').setAttribute('aria-pressed',String(!!ui.gita));$('#menu').replaceChildren(...vociMenu().map(([t,fn],i)=>h('button',{type:'button',role:'menuitem',class:t==='Fonti'?'sep':null,text:t,onclick:()=>{setMenu(false);fn()}})).concat([h('p',{class:'ver',text:'ClickArt · versione '+VERSIONE})]))}
 disegnaMenu();
@@ -1114,7 +1116,7 @@ async function cercaMostre(auto){
     const trovate=arr.map(r=>normMostra(r,reg)).filter(Boolean);
     const buone=sample.web?trovate.filter(m=>linkVerificato(m.url,urls)):trovate;
     const scartate=trovate.length-buone.length;
-    const n=mergeMostre(buone);
+    const n=mergeMostre(buone,false,true);
     S.aggiornato=oggi();persist();
     if(auto){segnaMese();logAuto(n?(n===1?'1 mostra aggiunta':n+' mostre aggiunte'):'nessuna mostra nuova'+(scartate?' ('+scartate+' scartate senza link verificato)':''));if(cur==='lista')renderLista()}else vaiLista();
     toast(n?(n===1?'1 mostra aggiunta':n+' mostre aggiunte')+(scartate?' · '+scartate+' scartate senza link verificato':''):(sample.web?(scartate?'Nessuna mostra nuova con un link verificato.':'Nessuna mostra nuova trovata.'):'Nessuna mostra nuova. Dentro l\'app Claude non vede il web: per un elenco verificato chiedigli di cercarle in chat.'));
@@ -1978,7 +1980,7 @@ async function cercaGita(g){
     const arr=Array.isArray(out)?out:(out&&Array.isArray(out.mostre)?out.mostre:[]);
     const trovate=arr.map(r=>normMostra({...r,gita:g.nome},S.regione||'Veneto')).filter(Boolean);
     const buone=trovate.filter(m=>linkVerificato(m.url,urls));
-    const n=mergeMostre(buone);
+    const n=mergeMostre(buone,false,true);
     persist();
     msg=n?(n===1?'1 mostra trovata a ':n+' mostre trovate a ')+g.nome+(trovate.length>buone.length?' · '+(trovate.length-buone.length)+' scartate senza link verificato':''):'Nessuna mostra nuova con un link verificato a '+g.nome+'.';
   }catch(e){
